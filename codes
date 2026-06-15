@@ -1,0 +1,60 @@
+// --- Stepper Pins ---
+const int STEP1 = 26;
+const int DIR1  = 27;
+
+const int STEP2 = 14;
+const int DIR2  = 12;
+
+// --- Joystick Pins ---
+const int JOY1_X = 34;   // Joystick 1 X → Tendon 1 pull
+const int JOY1_Y = 35;   // Joystick 1 Y → Tendon 1 release
+const int JOY2_X = 32;   // Joystick 2 X → Tendon 2 pull
+const int JOY2_Y = 33;   // Joystick 2 Y → Tendon 2 release
+
+// --- Tuning ---
+const int CENTER   = 2048;
+const int DEADZONE = 200;
+
+// ============================================================
+void setup() {
+  Serial.begin(115200);
+
+  pinMode(STEP1, OUTPUT);
+  pinMode(DIR1,  OUTPUT);
+  pinMode(STEP2, OUTPUT);
+  pinMode(DIR2,  OUTPUT);
+
+  Serial.println("Tentacle Robot Ready");
+}
+
+// it will generate step pulse
+void stepMotor(int stepPin, int speedDelay) {
+  digitalWrite(stepPin, HIGH);
+  delayMicroseconds(speedDelay);
+  digitalWrite(stepPin, LOW);
+  delayMicroseconds(speedDelay);
+}
+
+// x,y axes to connect to joystick of one motor
+void driveMotorFromJoystick(int joyPinX, int joyPinY, int stepPin, int dirPin) {
+  int rawX = analogRead(joyPinX);
+  int rawY = analogRead(joyPinY);
+
+  int deltaX = rawX - CENTER;   // pull direction
+  int deltaY = rawY - CENTER;   // release direction
+
+  // pick which axes is pushed more
+  int dominant = (abs(deltaX) >= abs(deltaY)) ? deltaX : deltaY;
+
+  if (abs(dominant) > DEADZONE) {
+    digitalWrite(dirPin, dominant > 0 ? HIGH : LOW);
+    int speedDelay = map(abs(dominant), DEADZONE, 2048, 1200, 300);
+    stepMotor(stepPin, speedDelay);
+  }
+}
+
+// ============================================================
+void loop() {
+  driveMotorFromJoystick(JOY1_X, JOY1_Y, STEP1, DIR1);  // Joystick 1 will control tendon 1
+  driveMotorFromJoystick(JOY2_X, JOY2_Y, STEP2, DIR2);  // Joystick 2 will control tendon 2
+}
