@@ -1,0 +1,78 @@
+// --- Stepper Pins ---
+const int STEP1 = 26;
+const int DIR1  = 27;
+
+const int STEP2 = 14;
+const int DIR2  = 12;
+
+// --- Joystick Pins ---
+const int JOY_X = 34;   // HORZ
+const int JOY_Y = 35;   // VERT
+const int JOY_SW = 32;  // SEL
+
+// --- Settings ---
+const int CENTER = 2048;
+const int DEADZONE = 200;
+
+// ============================================================
+void setup() {
+  Serial.begin(115200);
+
+  pinMode(STEP1, OUTPUT);
+  pinMode(DIR1, OUTPUT);
+
+  pinMode(STEP2, OUTPUT);
+  pinMode(DIR2, OUTPUT);
+
+  pinMode(JOY_SW, INPUT_PULLUP);
+
+  Serial.println("Tentacle Robot Ready");
+}
+
+// Generate one step pulse
+void stepMotor(int stepPin, int speedDelay) {
+  digitalWrite(stepPin, HIGH);
+  delayMicroseconds(speedDelay);
+  digitalWrite(stepPin, LOW);
+  delayMicroseconds(speedDelay);
+}
+
+// ============================================================
+void loop() {
+
+  // Stop motors when joystick button is pressed
+  if (digitalRead(JOY_SW) == LOW) {
+    return;
+  }
+
+  int xVal = analogRead(JOY_X);
+  int yVal = analogRead(JOY_Y);
+
+  // -------- Motor 1 controlled by HORZ --------
+  if (abs(xVal - CENTER) > DEADZONE) {
+
+    digitalWrite(DIR1, (xVal > CENTER) ? HIGH : LOW);
+
+    int speedDelay = map(
+      abs(xVal - CENTER),
+      DEADZONE, 2048,
+      1200, 300
+    );
+
+    stepMotor(STEP1, speedDelay);
+  }
+
+  // -------- Motor 2 controlled by VERT --------
+  if (abs(yVal - CENTER) > DEADZONE) {
+
+    digitalWrite(DIR2, (yVal > CENTER) ? HIGH : LOW);
+
+    int speedDelay = map(
+      abs(yVal - CENTER),
+      DEADZONE, 2048,
+      1200, 300
+    );
+
+    stepMotor(STEP2, speedDelay);
+  }
+}
