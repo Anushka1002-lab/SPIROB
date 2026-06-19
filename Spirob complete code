@@ -1,0 +1,167 @@
+// -------------------------
+// MOTOR 1 PINS (Driver 1)
+// -------------------------
+#define STEP_PIN1 12
+#define DIR_PIN1  14
+
+// -------------------------
+// MOTOR 2 PINS (Driver 2)
+// -------------------------
+#define STEP_PIN2 26
+#define DIR_PIN2  27
+
+// -------------------------
+// JOYSTICK PINS
+// -------------------------
+#define JOY_X 34   // controls Motor 1
+#define JOY_Y 35   // controls Motor 2
+
+// -------------------------
+// POSITION TRACKING - MOTOR 1
+// -------------------------
+long currentPosition1 = 0;
+const long MIN_POS1 = 0;
+const long MAX_POS1 = 14800;   // 1 revolution at 1/8 microstep
+
+// -------------------------
+// POSITION TRACKING - MOTOR 2
+// -------------------------
+long currentPosition2 = 0;
+const long MIN_POS2 = 0;
+const long MAX_POS2 = 14800;
+
+// -------------------------
+// JOYSTICK SETTINGS
+// -------------------------
+const int CENTER   = 2048;
+const int DEADBAND = 250;
+
+
+// ===================================================
+// MOTOR 1 STEP FUNCTIONS
+// ===================================================
+void stepForward1(int pulseDelay)
+{
+  digitalWrite(DIR_PIN1, HIGH);
+  digitalWrite(STEP_PIN1, HIGH);
+  delayMicroseconds(pulseDelay);
+  digitalWrite(STEP_PIN1, LOW);
+  delayMicroseconds(pulseDelay);
+  currentPosition1++;
+}
+
+void stepBackward1(int pulseDelay)
+{
+  digitalWrite(DIR_PIN1, LOW);
+  digitalWrite(STEP_PIN1, HIGH);
+  delayMicroseconds(pulseDelay);
+  digitalWrite(STEP_PIN1, LOW);
+  delayMicroseconds(pulseDelay);
+  currentPosition1--;
+}
+
+
+// ===================================================
+// MOTOR 2 STEP FUNCTIONS
+// ===================================================
+void stepForward2(int pulseDelay)
+{
+  digitalWrite(DIR_PIN2, HIGH);
+  digitalWrite(STEP_PIN2, HIGH);
+  delayMicroseconds(pulseDelay);
+  digitalWrite(STEP_PIN2, LOW);
+  delayMicroseconds(pulseDelay);
+  currentPosition2++;
+}
+
+void stepBackward2(int pulseDelay)
+{
+  digitalWrite(DIR_PIN2, LOW);
+  digitalWrite(STEP_PIN2, HIGH);
+  delayMicroseconds(pulseDelay);
+  digitalWrite(STEP_PIN2, LOW);
+  delayMicroseconds(pulseDelay);
+  currentPosition2--;
+}
+
+
+void setup()
+{
+  pinMode(STEP_PIN1, OUTPUT);
+  pinMode(DIR_PIN1, OUTPUT);
+  pinMode(STEP_PIN2, OUTPUT);
+  pinMode(DIR_PIN2, OUTPUT);
+
+  Serial.begin(115200);
+  Serial.println("Dual Motor Controller Ready");
+}
+
+
+void loop()
+{
+  int joyX = analogRead(JOY_X);
+  int joyY = analogRead(JOY_Y);
+
+  // ---------------------------------
+  // MOTOR 1 - controlled by JOY_X
+  // ---------------------------------
+  if (joyX > (CENTER + DEADBAND))
+  {
+    int strength = joyX - (CENTER + DEADBAND);
+    int pulseDelay = map(strength, 0, 4095 - (CENTER + DEADBAND), 3000, 200);
+    if (currentPosition1 < MAX_POS1)
+    {
+      stepForward1(pulseDelay);
+    }
+  }
+  else if (joyX < (CENTER - DEADBAND))
+  {
+    int strength = (CENTER - DEADBAND) - joyX;
+    int pulseDelay = map(strength, 0, CENTER - DEADBAND, 3000, 200);
+    if (currentPosition1 > MIN_POS1)
+    {
+      stepBackward1(pulseDelay);
+    }
+  }
+  // else: joystick X centered -> Motor 1 holds position
+
+  // ---------------------------------
+  // MOTOR 2 - controlled by JOY_Y
+  // ---------------------------------
+  if (joyY > (CENTER + DEADBAND))
+  {
+    int strength = joyY - (CENTER + DEADBAND);
+    int pulseDelay = map(strength, 0, 4095 - (CENTER + DEADBAND), 3000, 200);
+    if (currentPosition2 < MAX_POS2)
+    {
+      stepForward2(pulseDelay);
+    }
+  }
+  else if (joyY < (CENTER - DEADBAND))
+  {
+    int strength = (CENTER - DEADBAND) - joyY;
+    int pulseDelay = map(strength, 0, CENTER - DEADBAND, 3000, 200);
+    if (currentPosition2 > MIN_POS2)
+    {
+      stepBackward2(pulseDelay);
+    }
+  }
+  // else: joystick Y centered -> Motor 2 holds position
+
+  // ---------------------------------
+  // Debug print (every 500ms)
+  // ---------------------------------
+  static unsigned long lastPrint = 0;
+  if (millis() - lastPrint > 500)
+  {
+    Serial.print("JoyX: ");
+    Serial.print(joyX);
+    Serial.print("  Pos1: ");
+    Serial.print(currentPosition1);
+    Serial.print("   |   JoyY: ");
+    Serial.print(joyY);
+    Serial.print("  Pos2: ");
+    Serial.println(currentPosition2);
+    lastPrint = millis();
+  }
+}
